@@ -116,7 +116,6 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
                   value={commonName}
                   onChange={(e) => setCommonName(e.target.value)}
                   placeholder="e.g., Common Stingray"
-                  required
                   className="border-ocean-light focus:ring-ocean-light"
                 />
                 <Button
@@ -139,7 +138,6 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
                   value={scientificName}
                   onChange={(e) => setScientificName(e.target.value)}
                   placeholder="e.g., Dasyatis pastinaca"
-                  required
                   className="border-ocean-light focus:ring-ocean-light italic"
                 />
                 <Button
