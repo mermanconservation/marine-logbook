@@ -94,13 +94,16 @@ export const MarineLogbook = () => {
 
   const exportToCSV = () => {
     const headers = [
-      'Date', 'Location', 'Latitude', 'Longitude', 'Species Count',
-      'Water Temperature', 'Visibility', 'Depth', 'Weather', 'Notes',
-      'Species Details'
+      'Entry ID', 'Date', 'Created At', 'Location', 'Latitude', 'Longitude', 
+      'Species Count', 'Water Temperature (°C)', 'Visibility (m)', 'Depth (m)', 
+      'Weather', 'General Notes', 'Species Common Names', 'Species Scientific Names', 
+      'Species Populations', 'Species Notes', 'All Species Details'
     ];
     
     const csvData = logs.map(log => [
+      log.id,
       log.date,
+      new Date(log.createdAt).toLocaleString(),
       log.location,
       log.coordinates?.lat || '',
       log.coordinates?.lng || '',
@@ -110,7 +113,11 @@ export const MarineLogbook = () => {
       log.depth || '',
       log.weather,
       log.notes,
-      log.species.map(s => `${s.commonName} (${s.scientificName}): ${s.population}`).join('; ')
+      log.species.map(s => s.commonName).join('; '),
+      log.species.map(s => s.scientificName).join('; '),
+      log.species.map(s => s.population).join('; '),
+      log.species.map(s => s.notes || '').join('; '),
+      log.species.map(s => `${s.commonName} (${s.scientificName}): Population ${s.population}${s.notes ? ` - ${s.notes}` : ''}`).join(' | ')
     ]);
 
     const csvContent = [headers, ...csvData].map(row => 
