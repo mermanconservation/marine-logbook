@@ -11,7 +11,7 @@ import { LogEntry, Species } from './MarineLogbook';
 
 interface LogFormProps {
   log?: LogEntry | null;
-  onSave: (log: Omit<LogEntry, 'id' | 'createdAt'>) => void;
+  onSave: (log: LogEntry | Omit<LogEntry, 'id' | 'createdAt'>) => void;
   onCancel: () => void;
 }
 
@@ -89,17 +89,34 @@ export const LogForm: React.FC<LogFormProps> = ({ log, onSave, onCancel }) => {
       return;
     }
 
-    onSave({
-      date,
-      location: location.trim(),
-      coordinates,
-      species,
-      waterTemperature: waterTemperature ? parseFloat(waterTemperature) : undefined,
-      visibility: visibility ? parseFloat(visibility) : undefined,
-      depth: depth ? parseFloat(depth) : undefined,
-      weather: weather.trim(),
-      notes: notes.trim(),
-    });
+    if (log) {
+      // For editing, preserve the original log structure
+      onSave({
+        ...log,
+        date,
+        location: location.trim(),
+        coordinates,
+        species,
+        waterTemperature: waterTemperature ? parseFloat(waterTemperature) : undefined,
+        visibility: visibility ? parseFloat(visibility) : undefined,
+        depth: depth ? parseFloat(depth) : undefined,
+        weather: weather.trim(),
+        notes: notes.trim(),
+      });
+    } else {
+      // For new logs, omit id and createdAt
+      onSave({
+        date,
+        location: location.trim(),
+        coordinates,
+        species,
+        waterTemperature: waterTemperature ? parseFloat(waterTemperature) : undefined,
+        visibility: visibility ? parseFloat(visibility) : undefined,
+        depth: depth ? parseFloat(depth) : undefined,
+        weather: weather.trim(),
+        notes: notes.trim(),
+      });
+    }
   };
 
   return (

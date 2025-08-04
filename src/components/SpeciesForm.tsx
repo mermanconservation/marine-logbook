@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +18,92 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
   const [population, setPopulation] = useState('1');
   const [notes, setNotes] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
+
+  // Hide suggestions when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowSuggestions(false);
+    };
+
+    if (showSuggestions) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showSuggestions]);
+
+  const fetchSuggestions = async (searchTerm: string) => {
+    if (!searchTerm.trim() || searchTerm.length < 3) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+    
+    try {
+      const response = await fetch(
+        `https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(searchTerm)}&rank=species,genus,family&per_page=8`
+      );
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch from iNaturalist API');
+      }
+      
+      const data = await response.json();
+      
+      if (data.results && data.results.length > 0) {
+        setSuggestions(data.results);
+        setShowSuggestions(true);
+      } else {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      }
+    } catch (error) {
+      console.error('Error fetching suggestions:', error);
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const handleInputChange = (value: string, isCommonName: boolean) => {
+    if (isCommonName) {
+      setCommonName(value);
+    } else {
+      setScientificName(value);
+    }
+
+    // Clear previous timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+
+    // Set new timeout for suggestion search
+    const timeout = setTimeout(() => {
+      fetchSuggestions(value);
+    }, 300); // 300ms delay
+    
+    setSearchTimeout(timeout);
+  };
+
+  const selectSuggestion = (suggestion: any) => {
+    const commonNameValue = suggestion.preferred_common_name || 
+                           suggestion.english_common_name || 
+                           (suggestion.common_name?.name) || 
+                           suggestion.name || '';
+    const scientificNameValue = suggestion.name || '';
+
+    setCommonName(commonNameValue);
+    setScientificName(scientificNameValue);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    
+    toast({
+      title: "Species Selected",
+      description: `Selected ${commonNameValue} from suggestions`,
+    });
+  };
 
   const searchSpeciesInfo = async (searchTerm: string, isCommonName: boolean) => {
     if (!searchTerm.trim()) return;
@@ -108,13 +193,13 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
       <CardContent className="pt-6">
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative">
               <Label htmlFor="commonName" className="text-ocean-dark">Common Name</Label>
               <div className="flex gap-2">
                 <Input
                   id="commonName"
                   value={commonName}
-                  onChange={(e) => setCommonName(e.target.value)}
+                  onChange={(e) => handleInputChange(e.target.value, true)}
                   placeholder="e.g., Common Stingray"
                   className="border-ocean-light focus:ring-ocean-light"
                 />
@@ -129,6 +214,27 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
                   {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 </Button>
               </div>
+              
+              {/* Suggestions dropdown for common name */}
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-ocean-light rounded-md shadow-lg max-h-48 overflow-y-auto">
+                  {suggestions.map((suggestion, index) => (
+                    <div
+                      key={suggestion.id || index}
+                      className="p-3 hover:bg-wave-foam cursor-pointer border-b border-ocean-light/30 last:border-b-0"
+                      onClick={() => selectSuggestion(suggestion)}
+                    >
+                      <div className="font-medium text-ocean-dark">
+                        {suggestion.preferred_common_name || suggestion.english_common_name || suggestion.common_name?.name || suggestion.name}
+                      </div>
+                      <div className="text-sm text-muted-foreground italic">{suggestion.name}</div>
+                      {suggestion.iconic_taxon_name && (
+                        <div className="text-xs text-muted-foreground">{suggestion.iconic_taxon_name}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div>
               <Label htmlFor="scientificName" className="text-ocean-dark">Scientific Name</Label>
@@ -136,7 +242,7 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
                 <Input
                   id="scientificName"
                   value={scientificName}
-                  onChange={(e) => setScientificName(e.target.value)}
+                  onChange={(e) => handleInputChange(e.target.value, false)}
                   placeholder="e.g., Dasyatis pastinaca"
                   className="border-ocean-light focus:ring-ocean-light italic"
                 />

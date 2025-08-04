@@ -68,8 +68,15 @@ export const MarineLogbook = () => {
     });
   };
 
-  const updateLog = (updatedLog: LogEntry) => {
-    setLogs(logs.map(log => log.id === updatedLog.id ? updatedLog : log));
+  const updateLog = (updatedLog: LogEntry | Omit<LogEntry, 'id' | 'createdAt'>) => {
+    if ('id' in updatedLog) {
+      // Complete LogEntry object
+      setLogs(logs.map(log => log.id === updatedLog.id ? updatedLog : log));
+    } else {
+      // Missing id, this shouldn't happen for updates but handle gracefully
+      console.error('Attempted to update log without id');
+      return;
+    }
     setEditingLog(null);
     toast({
       title: "Log Entry Updated",
