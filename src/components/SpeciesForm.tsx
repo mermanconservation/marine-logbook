@@ -25,77 +25,48 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
     
     setIsSearching(true);
     try {
-      // Try local database first
-      const commonSpecies: { [key: string]: { scientific: string; common: string } } = {
-        'common stingray': { scientific: 'Dasyatis pastinaca', common: 'Common Stingray' },
-        'blue tang': { scientific: 'Paracanthurus hepatus', common: 'Blue Tang' },
-        'clownfish': { scientific: 'Amphiprioninae', common: 'Clownfish' },
-        'sea turtle': { scientific: 'Chelonioidea', common: 'Sea Turtle' },
-        'green sea turtle': { scientific: 'Chelonia mydas', common: 'Green Sea Turtle' },
-        'loggerhead sea turtle': { scientific: 'Caretta caretta', common: 'Loggerhead Sea Turtle' },
-        'octopus': { scientific: 'Octopoda', common: 'Octopus' },
-        'common octopus': { scientific: 'Octopus vulgaris', common: 'Common Octopus' },
-        'dolphin': { scientific: 'Delphinidae', common: 'Dolphin' },
-        'bottlenose dolphin': { scientific: 'Tursiops truncatus', common: 'Bottlenose Dolphin' },
-        'great white shark': { scientific: 'Carcharodon carcharias', common: 'Great White Shark' },
-        'reef shark': { scientific: 'Carcharhinidae', common: 'Reef Shark' },
-        'manta ray': { scientific: 'Mobula birostris', common: 'Giant Manta Ray' },
-        'whale shark': { scientific: 'Rhincodon typus', common: 'Whale Shark' },
-        'grouper': { scientific: 'Epinephelidae', common: 'Grouper' },
-        'moray eel': { scientific: 'Muraenidae', common: 'Moray Eel' },
-        'angelfish': { scientific: 'Pomacanthidae', common: 'Angelfish' },
-        'parrotfish': { scientific: 'Scaridae', common: 'Parrotfish' },
-        'barracuda': { scientific: 'Sphyraena', common: 'Barracuda' },
-        'sea anemone': { scientific: 'Actiniaria', common: 'Sea Anemone' },
-        'coral': { scientific: 'Anthozoa', common: 'Coral' },
-        'jellyfish': { scientific: 'Cnidaria', common: 'Jellyfish' },
-        'starfish': { scientific: 'Asteroidea', common: 'Starfish' },
-        'sea urchin': { scientific: 'Echinoidea', common: 'Sea Urchin' },
-        'crab': { scientific: 'Brachyura', common: 'Crab' },
-        'lobster': { scientific: 'Nephropidae', common: 'Lobster' },
-        'seahorse': { scientific: 'Hippocampus', common: 'Seahorse' },
-        'pufferfish': { scientific: 'Tetraodontidae', common: 'Pufferfish' },
-        'triggerfish': { scientific: 'Balistidae', common: 'Triggerfish' },
-        'wrasse': { scientific: 'Labridae', common: 'Wrasse' },
-        // Add reverse mappings for scientific names
-        'dasyatis pastinaca': { scientific: 'Dasyatis pastinaca', common: 'Common Stingray' },
-        'paracanthurus hepatus': { scientific: 'Paracanthurus hepatus', common: 'Blue Tang' },
-        'amphiprioninae': { scientific: 'Amphiprioninae', common: 'Clownfish' },
-        'chelonioidea': { scientific: 'Chelonioidea', common: 'Sea Turtle' },
-        'chelonia mydas': { scientific: 'Chelonia mydas', common: 'Green Sea Turtle' },
-        'caretta caretta': { scientific: 'Caretta caretta', common: 'Loggerhead Sea Turtle' },
-        'octopus vulgaris': { scientific: 'Octopus vulgaris', common: 'Common Octopus' },
-        'tursiops truncatus': { scientific: 'Tursiops truncatus', common: 'Bottlenose Dolphin' },
-        'carcharodon carcharias': { scientific: 'Carcharodon carcharias', common: 'Great White Shark' },
-        'mobula birostris': { scientific: 'Mobula birostris', common: 'Giant Manta Ray' },
-        'rhincodon typus': { scientific: 'Rhincodon typus', common: 'Whale Shark' },
-      };
-
-      const found = commonSpecies[searchTerm.toLowerCase()];
-      if (found) {
+      // Search iNaturalist API for species information
+      const response = await fetch(
+        `https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(searchTerm)}&rank=species,genus,family&per_page=5`
+      );
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch from iNaturalist API');
+      }
+      
+      const data = await response.json();
+      
+      if (data.results && data.results.length > 0) {
+        const firstResult = data.results[0];
+        const scientificName = firstResult.name || '';
+        const commonName = firstResult.preferred_common_name || 
+                          (firstResult.english_common_name) || 
+                          (firstResult.common_name?.name) || 
+                          firstResult.name || '';
+        
         if (isCommonName) {
-          setScientificName(found.scientific);
-          setCommonName(found.common);
+          setScientificName(scientificName);
+          setCommonName(commonName);
         } else {
-          setCommonName(found.common);
-          setScientificName(found.scientific);
+          setCommonName(commonName);
+          setScientificName(scientificName);
         }
+        
         toast({
           title: "Species Info Found",
-          description: `Auto-filled ${isCommonName ? 'scientific' : 'common'} name`,
+          description: `Auto-filled from iNaturalist database`,
         });
       } else {
-        // If not found in local database, suggest manual entry
         toast({
           title: "Species Not Found",
-          description: "Species not in our database. Please enter manually or try a more common name.",
+          description: "No matching species found in iNaturalist database. Please check spelling or try a different name.",
           variant: "destructive",
         });
       }
     } catch (error) {
       toast({
         title: "Search Error",
-        description: "Unable to search for species information",
+        description: "Unable to connect to iNaturalist API. Please check your internet connection.",
         variant: "destructive",
       });
     } finally {
