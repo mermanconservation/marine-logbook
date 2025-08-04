@@ -103,8 +103,7 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
     }
   };
 
-  const handleAddSpecies = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddSpecies = () => {
     if (!commonName.trim() || !scientificName.trim()) {
       toast({
         title: "Missing Information",
@@ -136,7 +135,7 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
   return (
     <Card className="border-ocean-light">
       <CardContent className="pt-6">
-        <form onSubmit={handleAddSpecies} className="space-y-4">
+        <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="commonName" className="text-ocean-dark">Common Name *</Label>
@@ -211,13 +210,14 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
           </div>
 
           <Button
-            type="submit"
+            type="button"
+            onClick={handleAddSpecies}
             className="w-full bg-ocean-light hover:bg-ocean-blue"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Species to Log
           </Button>
-        </form>
+        </div>
       </CardContent>
     </Card>
   );
