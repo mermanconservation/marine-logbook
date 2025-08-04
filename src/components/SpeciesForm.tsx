@@ -75,10 +75,10 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
   };
 
   const handleAddSpecies = () => {
-    if (!commonName.trim() || !scientificName.trim()) {
+    if (!commonName.trim() && !scientificName.trim()) {
       toast({
         title: "Missing Information",
-        description: "Please provide both common and scientific names",
+        description: "Please provide at least a common name or scientific name",
         variant: "destructive",
       });
       return;
@@ -109,7 +109,7 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="commonName" className="text-ocean-dark">Common Name *</Label>
+              <Label htmlFor="commonName" className="text-ocean-dark">Common Name</Label>
               <div className="flex gap-2">
                 <Input
                   id="commonName"
@@ -132,7 +132,7 @@ export const SpeciesForm: React.FC<SpeciesFormProps> = ({ onAddSpecies }) => {
               </div>
             </div>
             <div>
-              <Label htmlFor="scientificName" className="text-ocean-dark">Scientific Name *</Label>
+              <Label htmlFor="scientificName" className="text-ocean-dark">Scientific Name</Label>
               <div className="flex gap-2">
                 <Input
                   id="scientificName"
